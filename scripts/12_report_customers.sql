@@ -93,14 +93,21 @@ DATEDIFF(month, last_order_date, GETDATE()) AS recency,
 total_orders,
 total_sales,
 total_quantity,
-total_products
+total_products,
 lifespan,
--- Compuate average order value (AVO)
-CASE WHEN total_sales = 0 THEN 0
-	 ELSE total_sales / total_orders
+
+-- Compute average order value (AOV)
+CASE
+    WHEN total_orders = 0 THEN 0
+    ELSE ROUND(CAST(total_sales AS DECIMAL(18,2))
+         / total_orders, 2)
 END AS avg_order_value,
--- Compuate average monthly spend
-CASE WHEN lifespan = 0 THEN total_sales
-     ELSE total_sales / lifespan
+
+-- Compute average monthly spend
+CASE
+    WHEN lifespan = 0 THEN total_sales
+    ELSE ROUND(CAST(total_sales AS DECIMAL(18,2))
+         / lifespan, 2)
 END AS avg_monthly_spend
-FROM customer_aggregation
+
+FROM customer_aggregation;
