@@ -60,7 +60,7 @@ SELECT
     category,
     subcategory,
     cost,
-    DATEDIFF(MONTH, MIN(order_date), MAX(order_date)) AS lifespan,
+    DATEDIFF(MONTH, MIN(order_date), MAX(order_date)) + 1 AS lifespan,
     MAX(order_date) AS last_sale_date,
     COUNT(DISTINCT order_number) AS total_orders,
 	COUNT(DISTINCT customer_key) AS total_customers,
