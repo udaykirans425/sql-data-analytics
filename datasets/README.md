@@ -12,7 +12,7 @@ and cohort retention analysis.
 
 ## Prerequisites
 
-- Microsoft SQL Server
+- Microsoft SQL Server 2022 or later
 - SQL Server Management Studio (SSMS)
 
 ## Database Restoration
