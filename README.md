@@ -26,7 +26,9 @@ Nineteen sales rows lacked an order date. They accounted for 4,992 in revenue ac
 
 ## Why the sales count doubled
 
-The source contained 60,398 sales rows, but `gold.fact_sales` returned 120,796. A full-row duplicate check found **zero** duplicates. The generated product keys differed, so the rows looked distinct even when they represented the same sale.
+During the warehouse build, the source contained 60,398 sales rows, but `gold.fact_sales` returned 120,796. A full-row duplicate check found **zero** duplicates. The generated product keys differed, so the rows looked distinct even when they represented the same sale.
+
+The downloadable backup contains the three Gold tables with the expected row counts. The duplicate load occurred in my separate warehouse, which also has a Silver layer.
 
 I traced the discrepancy to two batches of 397 matching product records in `silver.crm_prd_info`. The current-product view contained 590 rows for 295 product numbers. Each sale matched two product rows.
 
@@ -58,7 +60,7 @@ The `gold.customer_rfm_segmentation` view calculates **recency** in days, **freq
 
 ## Monthly retention
 
-The `gold.customer_retention_analysis` view groups customers by their first observed purchase month. A customer counts as retained in a given month if they purchased during that month, even if they skipped earlier months. The analysis includes months with zero purchases and excludes January 2014 because the data ends partway through it.
+The `gold.customer_retention_analysis` view groups customers by their first observed purchase month. A customer counts as retained in a given month if they purchased during that month, even if they skipped earlier months. The query fills in months with zero purchases and omits the latest month, January 2014, because the data ends partway through it. December 2010 starts on the 29th, so the first acquisition cohort covers only three days.
 
 The summary covers **37 acquisition cohorts**. To compare months fairly, I held the population fixed at the **25 cohorts** with a complete 12-month follow-up.
 
@@ -99,21 +101,31 @@ ORDER BY r.month_index;
 
 ## Run the analysis
 
-1. Open SQL Server Management Studio and select a separate project database. If starting from the [sample backup](datasets/DataWarehouseAnalytics.bak), restore it under an unused database name with separate data and log files. The backup was successfully restored and validated against the working database. All 10 core sales and date metrics matched, and database integrity checks returned zero allocation or consistency errors.
-2. Confirm that `gold.fact_sales`, `gold.dim_customers` and `gold.dim_products` are present. Review any database names and file paths before executing setup scripts. Skip database initialization when using an already populated database.
-3. Open the [scripts directory](scripts/) and run the relevant files in the order below. Scripts 12–15 create or replace reporting views.
+Use SQL Server 2022 or later and SQL Server Management Studio (SSMS). Scripts 07 and 08 use `DATETRUNC`.
+
+1. Restore the [sample backup](datasets/DataWarehouseAnalytics.bak) under an unused database name. Choose separate data and log files on your server. I tested the restore in a separate database. All 10 core sales and date metrics matched my warehouse, and `DBCC CHECKDB` reported zero allocation or consistency errors.
+2. Select the restored database in SSMS. Run [script 01](scripts/01_init_database.sql) with `@CsvFolder = NULL`. Expect three matches for 18,484 customers, 295 products and 60,398 sales rows. The optional CSV instructions in script 01 are a separate setup path for an empty database.
+3. Check the database selector in each new query tab. Run the [scripts](scripts/) as complete files. Scripts 00 and 02–11 are optional explorations. Run 12–15 in order to create or update four views, then run 16 to check data quality. Script 16 requires both reports from 12 and 13.
 
 | Scripts | Purpose |
 |---|---|
-| 00–01 | Inspect the database and review initialization options |
+| 00 | Inspect tables and columns |
+| 01 | Check the restored data or set up a separate CSV database |
 | 02–11 | Explore dimensions, trends, cumulative sales, rankings and contributions |
 | 12–13 | Build the customer and product reports |
 | 14–15 | Build RFM features and monthly retention cohorts |
 | [16](scripts/16_data_quality_checks.sql) | Run 23 checks on keys, transaction values, relationships and report revenue |
 
+### Report definitions
+
+- Customer age and recency use the day after the latest dated sale. This keeps historical results stable when you rerun the reports.
+- In both reports, `lifespan` counts month boundaries. Monthly averages divide sales by `lifespan + 1`, including the first and last calendar months and any gaps. The customer segment threshold still uses 12 month boundaries.
+- Average selling price in the product report equals revenue divided by units sold. Script 04 also shows the unweighted mean of the price column.
+- Monthly and yearly trends include partial periods. Year-over-year comparisons require an observation in the previous calendar year. The retention analysis has its own cutoff described above.
+
 ### Interpreting the quality checks
 
-The script returns detailed results, revenue totals and a summary. The following outcomes were observed on the same local data.
+Script 16 defaults to `@RequireCompleteDates = 0` for reports limited to dated sales. The results below are the expected checks for the sample. A check requiring review still counts toward the 23 checks, so the pass rate is 95.65% in both modes.
 
 | `@RequireCompleteDates` | Passed | Failed | Review | Behavior |
 |---|---:|---:|---:|---|
@@ -124,6 +136,6 @@ The flag changes the severity of missing dates only. Other critical failures sti
 
 ## Project background and license
 
-I built the foundational SQL analyses by following Baraa Khatib Salkini's *Data With Baraa* tutorials. I extended the project with RFM segmentation, monthly cohort analysis, automated quality checks and the investigation of duplicated sales documented above.
+I built the foundational SQL analyses by following Baraa Khatib Salkini's [Data With Baraa SQL analytics project](https://github.com/DataWithBaraa/sql-data-analytics-project). The sample backup comes from that project. I extended the project with RFM segmentation, monthly cohort analysis, automated quality checks and the investigation of duplicated sales documented above.
 
 [Uday Kiran Sirigiri](https://github.com/udaykirans425) · [MIT License and attribution](LICENSE)

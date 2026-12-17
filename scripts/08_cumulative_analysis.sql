@@ -1,31 +1,20 @@
-/*
-===============================================================================
-Cumulative Analysis
-===============================================================================
-Purpose:
-    - To calculate running totals or moving averages for key metrics.
-    - To track performance over time cumulatively.
-    - Useful for growth analysis or identifying long-term trends.
-
-SQL Functions Used:
-    - Window Functions: SUM() OVER(), AVG() OVER()
-===============================================================================
-*/
-
--- Calculate the total sales per month 
--- and the running total of sales over time 
-SELECT
-	order_date,
-	total_sales,
-	SUM(total_sales) OVER (ORDER BY order_date) AS running_total_sales,
-	AVG(avg_price) OVER (ORDER BY order_date) AS moving_average_price
-FROM
-(
-    SELECT 
-        DATETRUNC(year, order_date) AS order_date,
-        SUM(sales_amount) AS total_sales,
-        AVG(price) AS avg_price
+-- Monthly sales and cumulative revenue per unit across all dated sales.
+-- Partial months are included, as in script 07.
+WITH monthly AS (
+    SELECT DATETRUNC(month, order_date) AS order_month,
+           SUM(CAST(sales_amount AS bigint)) AS total_sales,
+           SUM(CAST(quantity AS bigint)) AS total_quantity
     FROM gold.fact_sales
     WHERE order_date IS NOT NULL
-    GROUP BY DATETRUNC(year, order_date)
-) t
+    GROUP BY DATETRUNC(month, order_date)
+), running AS (
+    SELECT order_month, total_sales, total_quantity,
+           SUM(total_sales) OVER (ORDER BY order_month ROWS UNBOUNDED PRECEDING) AS running_total_sales,
+           SUM(total_quantity) OVER (ORDER BY order_month ROWS UNBOUNDED PRECEDING) AS running_units
+    FROM monthly
+)
+SELECT order_month, total_sales, total_quantity, running_total_sales,
+       CAST(1.0 * running_total_sales / NULLIF(running_units, 0) AS decimal(19,2))
+           AS cumulative_revenue_per_unit
+FROM running
+ORDER BY order_month;

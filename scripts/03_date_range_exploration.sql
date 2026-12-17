@@ -1,27 +1,23 @@
-/*
-===============================================================================
-Date Range Exploration 
-===============================================================================
-Purpose:
-    - To determine the temporal boundaries of key data points.
-    - To understand the range of historical data.
+-- Observed dates and age in completed years on the RFM reference date.
+SELECT MIN(order_date) AS first_order_date,
+       MAX(order_date) AS last_order_date,
+       DATEDIFF(month, MIN(order_date), MAX(order_date)) AS order_range_months
+FROM gold.fact_sales
+WHERE order_date IS NOT NULL;
 
-SQL Functions Used:
-    - MIN(), MAX(), DATEDIFF()
-===============================================================================
-*/
-
--- Determine the first and last order date and the total duration in months
-SELECT 
-    MIN(order_date) AS first_order_date,
-    MAX(order_date) AS last_order_date,
-    DATEDIFF(MONTH, MIN(order_date), MAX(order_date)) AS order_range_months
-FROM gold.fact_sales;
-
--- Find the youngest and oldest customer based on birthdate
-SELECT
-    MIN(birthdate) AS oldest_birthdate,
-    DATEDIFF(YEAR, MIN(birthdate), GETDATE()) AS oldest_age,
-    MAX(birthdate) AS youngest_birthdate,
-    DATEDIFF(YEAR, MAX(birthdate), GETDATE()) AS youngest_age
-FROM gold.dim_customers;
+WITH snapshot_date AS (
+    SELECT DATEADD(day, 1, MAX(order_date)) AS as_of_date
+    FROM gold.fact_sales WHERE order_date IS NOT NULL
+), ages AS (
+    SELECT c.birthdate, s.as_of_date,
+           DATEDIFF(year, c.birthdate, s.as_of_date)
+             - CASE WHEN DATEADD(year, DATEDIFF(year, c.birthdate, s.as_of_date),
+                                 c.birthdate) > s.as_of_date THEN 1 ELSE 0 END AS age
+    FROM gold.dim_customers AS c
+    CROSS JOIN snapshot_date AS s
+    WHERE c.birthdate <= s.as_of_date
+)
+SELECT as_of_date, MIN(birthdate) AS oldest_birthdate, MAX(age) AS oldest_age,
+       MAX(birthdate) AS youngest_birthdate, MIN(age) AS youngest_age
+FROM ages
+GROUP BY as_of_date;

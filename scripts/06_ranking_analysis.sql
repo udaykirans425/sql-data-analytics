@@ -1,78 +1,36 @@
-/*
-===============================================================================
-Ranking Analysis
-===============================================================================
-Purpose:
-    - To rank items (e.g., products, customers) based on performance or other metrics.
-    - To identify top performers or laggards.
+-- The first query selects exactly five products. The second retains all ties.
+SELECT TOP (5) f.product_key, p.product_name, SUM(f.sales_amount) AS total_revenue
+FROM gold.fact_sales AS f
+LEFT JOIN gold.dim_products AS p ON p.product_key = f.product_key
+GROUP BY f.product_key, p.product_name
+ORDER BY total_revenue DESC, f.product_key;
 
-SQL Functions Used:
-    - Window Ranking Functions: RANK(), DENSE_RANK(), ROW_NUMBER(), TOP
-    - Clauses: GROUP BY, ORDER BY
-===============================================================================
-*/
+WITH ranked_products AS (
+    SELECT f.product_key, p.product_name, SUM(f.sales_amount) AS total_revenue,
+           RANK() OVER (ORDER BY SUM(f.sales_amount) DESC) AS revenue_rank
+    FROM gold.fact_sales AS f
+    LEFT JOIN gold.dim_products AS p ON p.product_key = f.product_key
+    GROUP BY f.product_key, p.product_name
+)
+SELECT product_key, product_name, total_revenue, revenue_rank
+FROM ranked_products
+WHERE revenue_rank <= 5
+ORDER BY revenue_rank, product_key;
 
--- Which 5 products Generating the Highest Revenue?
--- Simple Ranking
-SELECT TOP 5
-    p.product_name,
-    SUM(f.sales_amount) AS total_revenue
-FROM gold.fact_sales f
-LEFT JOIN gold.dim_products p
-    ON p.product_key = f.product_key
-GROUP BY p.product_name
-ORDER BY total_revenue DESC;
+-- Lowest revenue among products sold.
+SELECT TOP (5) f.product_key, p.product_name, SUM(f.sales_amount) AS total_revenue
+FROM gold.fact_sales AS f
+LEFT JOIN gold.dim_products AS p ON p.product_key = f.product_key
+GROUP BY f.product_key, p.product_name
+ORDER BY total_revenue, f.product_key;
 
--- Complex but Flexibly Ranking Using Window Functions
-SELECT *
-FROM (
-    SELECT
-        p.product_name,
-        SUM(f.sales_amount) AS total_revenue,
-        RANK() OVER (ORDER BY SUM(f.sales_amount) DESC) AS rank_products
-    FROM gold.fact_sales f
-    LEFT JOIN gold.dim_products p
-        ON p.product_key = f.product_key
-    GROUP BY p.product_name
-) AS ranked_products
-WHERE rank_products <= 5;
+-- Use customer keys for reproducible rankings without displaying customer names.
+SELECT TOP (10) customer_key, SUM(sales_amount) AS total_revenue
+FROM gold.fact_sales
+GROUP BY customer_key
+ORDER BY total_revenue DESC, customer_key;
 
--- What are the 5 worst-performing products in terms of sales?
-SELECT TOP 5
-    p.product_name,
-    SUM(f.sales_amount) AS total_revenue
-FROM gold.fact_sales f
-LEFT JOIN gold.dim_products p
-    ON p.product_key = f.product_key
-GROUP BY p.product_name
-ORDER BY total_revenue;
-
--- Find the top 10 customers who have generated the highest revenue
-SELECT TOP 10
-    c.customer_key,
-    c.first_name,
-    c.last_name,
-    SUM(f.sales_amount) AS total_revenue
-FROM gold.fact_sales f
-LEFT JOIN gold.dim_customers c
-    ON c.customer_key = f.customer_key
-GROUP BY 
-    c.customer_key,
-    c.first_name,
-    c.last_name
-ORDER BY total_revenue DESC;
-
--- The 3 customers with the fewest orders placed
-SELECT TOP 3
-    c.customer_key,
-    c.first_name,
-    c.last_name,
-    COUNT(DISTINCT order_number) AS total_orders
-FROM gold.fact_sales f
-LEFT JOIN gold.dim_customers c
-    ON c.customer_key = f.customer_key
-GROUP BY 
-    c.customer_key,
-    c.first_name,
-    c.last_name
-ORDER BY total_orders ;
+SELECT TOP (3) customer_key, COUNT(DISTINCT order_number) AS total_orders
+FROM gold.fact_sales
+GROUP BY customer_key
+ORDER BY total_orders, customer_key;

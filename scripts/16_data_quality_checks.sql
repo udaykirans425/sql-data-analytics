@@ -120,13 +120,13 @@ DECLARE @DatedRows bigint, @UndatedRows bigint,
         @DatedSales decimal(38,2), @UndatedSales decimal(38,2),
         @CustomerSales decimal(38,2), @ProductSales decimal(38,2);
 
-SELECT @DatedRows   = COUNT_BIG(order_date),
-       @UndatedRows = COUNT_BIG(*) - COUNT_BIG(order_date),
-       @DatedSales  = SUM(CASE WHEN order_date IS NOT NULL
-                               THEN CAST(sales_amount AS decimal(28,2)) END),
-       @UndatedSales = SUM(CASE WHEN order_date IS NULL
-                                THEN CAST(sales_amount AS decimal(28,2)) ELSE 0 END)
-FROM gold.fact_sales;
+SELECT @DatedRows = COUNT_BIG(*),
+       @DatedSales = SUM(CAST(sales_amount AS decimal(28,2)))
+FROM gold.fact_sales WHERE order_date IS NOT NULL;
+
+SELECT @UndatedRows = COUNT_BIG(*),
+       @UndatedSales = COALESCE(SUM(CAST(sales_amount AS decimal(28,2))), 0)
+FROM gold.fact_sales WHERE order_date IS NULL;
 
 SELECT @CustomerSales = SUM(CAST(total_sales AS decimal(28,2))) FROM gold.report_customers;
 SELECT @ProductSales = SUM(CAST(total_sales AS decimal(28,2))) FROM gold.report_products;
