@@ -57,6 +57,39 @@ The project demonstrates structured exploratory data analysis (EDA), advanced SQ
 
 [View Product Report](scripts/13_report_products.sql)
 
+## Advanced Analytics & Machine Learning Data Preparation
+
+This project extends traditional SQL analytics with customer behavioral
+feature engineering, cohort-based retention analysis, and automated
+data quality validation.
+
+### Customer RFM Segmentation
+
+- Engineered Recency, Frequency, and Monetary (RFM) features from transactional data.
+- Applied percentile-based scoring using SQL window functions.
+- Classified customers into behavioral segments, including Champions, Loyal Customers, and At-Risk Customers.
+- Prepared reusable customer-level features for downstream predictive modeling.
+
+[View SQL Implementation](scripts/14_customer_rfm_segmentation.sql)
+
+### Customer Retention & Cohort Analysis
+
+- Constructed monthly customer acquisition cohorts.
+- Calculated retention rates across a 12-month observation window.
+- Incorporated zero-activity periods to improve retention reporting.
+- Generated weighted retention metrics for customer lifecycle analysis.
+
+[View SQL Implementation](scripts/15_customer_retention_analysis.sql)
+
+### Automated Data Quality Validation
+
+- Implemented automated validation checks for missing values, duplicate keys, and referential integrity.
+- Established severity-based validation rules for critical failures and warnings.
+- Generated standardized data quality reports and check pass rates.
+- Introduced exception handling to flag critical failures for downstream pipeline integration.
+
+[View SQL Implementation](scripts/16_data_quality_checks.sql)
+
 ## Repository Structure
 
     sql-data-analytics/
@@ -76,15 +109,26 @@ The project demonstrates structured exploratory data analysis (EDA), advanced SQ
 
 ## Skills Demonstrated
 
+- Advanced SQL and T-SQL
+- Common Table Expressions (CTEs) and Window Functions
 - Exploratory Data Analysis (EDA)
-- Advanced SQL Analytics
-- Data Aggregation and Transformation
-- Customer and Product Segmentation
+- Customer Segmentation and RFM Analysis
+- Feature Engineering for Machine Learning
+- Customer Retention and Cohort Analysis
 - Time-Series Analysis
-- Business Performance Analysis
-- Analytical Reporting
+- Automated Data Quality Validation
+- Business Performance Analysis and Reporting
 
-## Author
+## Project Background
+
+The foundational SQL analytics exercises were developed while following
+[Data With Baraa's SQL Analytics Project](https://github.com/DataWithBaraa/sql-data-analytics-project).
+
+Additional implementations include RFM feature engineering, customer
+retention analysis, automated data quality validation, and reporting
+calculation improvements.
+
+## Maintainer
 
 **Uday Kiran**  
 AI/ML Engineer
