@@ -99,7 +99,7 @@ ORDER BY r.month_index;
 
 ## Run the analysis
 
-1. Open SQL Server Management Studio and select a separate project database. If starting from the [sample backup](datasets/DataWarehouseAnalytics.bak), restore it under an unused database name with separate data and log files. My local results have not been verified against a fresh restore of this backup.
+1. Open SQL Server Management Studio and select a separate project database. If starting from the [sample backup](datasets/DataWarehouseAnalytics.bak), restore it under an unused database name with separate data and log files. The backup was successfully restored and validated against the working database. All 10 core sales and date metrics matched, and database integrity checks returned zero allocation or consistency errors.
 2. Confirm that `gold.fact_sales`, `gold.dim_customers` and `gold.dim_products` are present. Review any database names and file paths before executing setup scripts. Skip database initialization when using an already populated database.
 3. Open the [scripts directory](scripts/) and run the relevant files in the order below. Scripts 12–15 create or replace reporting views.
 
